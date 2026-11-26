@@ -18,6 +18,7 @@
 #include <boost/serialization/vector.hpp>                                                                                                                                                                 
 #include <boost/serialization/string.hpp>                                                                                                                                                                 
 #include <boost/serialization/utility.hpp>
+#include <unordered_set>
 
 namespace boost { namespace serialization {
 template<class Archive, typename... Args>
@@ -343,7 +344,7 @@ class Plugin
         }
 
         // Iterate over all incidents
-        for (const auto& [incident_id, outage_AC_branches] : dict_incident_outage_AC_branches_) {
+        for (const auto& [incident_id, outage_AC_branches] : dict_incident_outage_AC_branches_iter_) {
 
             int nb_outage = outage_AC_branches.size() ;
             if (nb_outage == 0) continue ;
@@ -447,6 +448,18 @@ class Plugin
     {
         std::vector<std::string> invested_branches, non_invested_branches ;
         get_invested_branches(z_dict,invested_branches,non_invested_branches) ;
+        std::unordered_set<std::string> non_invested_branches_set(non_invested_branches.begin(), non_invested_branches.end()) ;  
+
+        for (const auto& [inc_id, branches] : dict_incident_outage_AC_branches_) 
+        {
+            std::vector<std::string> kept; 
+            kept.reserve(branches.size()); 
+            for (const auto& br : branches) 
+            {
+                if (!non_invested_branches_set.count(br)) kept.push_back(br) ; 
+                if (!kept.empty())  dict_incident_outage_AC_branches_iter_.emplace(inc_id,std::move(kept)) ; 
+            }
+        }
 
         // Get unique monitored branches from max_flows_N and max_flows_N_K (first element of pair keys)
         std::set<std::string> monitored_set ;
@@ -466,7 +479,7 @@ class Plugin
 
         // Get unique branches involved in incidents
         std::set<std::string> branches_with_incidents_set ;
-        for (const auto& [incident, branches] : dict_incident_outage_AC_branches_) {
+        for (const auto& [incident, branches] : dict_incident_outage_AC_branches_iter_) {
             for (const auto& br : branches) {
                 branches_with_incidents_set.insert(br) ;
             }
@@ -679,7 +692,7 @@ class Plugin
         auto dict_results_overflow_N = get_overflows_N(max_flows_N_, all_monitored_branches_, sub_problem, F_N_values, tol_N_) ;
 
         auto dict_results_overflow_N_K = get_overflows_N_K(max_flows_N_K_, all_monitored_branches_,
-            dict_incident_outage_AC_branches_, dict_incident_HVDC_branches_,
+            dict_incident_outage_AC_branches_iter_, dict_incident_HVDC_branches_,
             dict_incident_factors_, HVDC_new_dict_, sub_problem, F_N_values, tol_N_K_) ;
 
         auto result = sort_results_and_return_constraints(dict_results_overflow_N, dict_results_overflow_N_K, already_added) ;
@@ -689,7 +702,7 @@ class Plugin
 
     const std::map<std::pair<std::string,std::string>, double>& get_max_flows_N() const { return max_flows_N_ ; }
     const std::map<std::pair<std::string,std::string>, double>& get_max_flows_N_K() const { return max_flows_N_K_ ; }
-    const std::map<std::string, std::vector<std::string>>& get_dict_incident_outage_AC_branches() const { return dict_incident_outage_AC_branches_ ; }
+    const std::map<std::string, std::vector<std::string>>& get_dict_incident_outage_AC_branches() const { return dict_incident_outage_AC_branches_iter_ ; }
     const std::map<std::string, std::vector<std::string>>& get_dict_incident_HVDC_branches() const { return dict_incident_HVDC_branches_ ; }
 
     private :
@@ -730,6 +743,7 @@ class Plugin
     std::map<std::pair<std::string,std::string>,double> max_flows_N_ ;
     std::map<std::string, std::vector<std::string>> dict_incident_outage_AC_branches_ ;
     std::map<std::string, std::vector<std::string>> dict_incident_HVDC_branches_ ;
+    std::map<std::string, std::vector<std::string>> dict_incident_outage_AC_branches_iter_ ; 
     std::vector<std::string> all_monitored_branches_ ; 
     std::map<std::pair<std::string,std::string>,double> HVDC_new_dict_  ; 
     std::map<std::tuple<std::string,std::string,std::string>, double> dict_incident_factors_  ;
