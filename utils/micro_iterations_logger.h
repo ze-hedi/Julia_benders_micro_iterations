@@ -21,7 +21,7 @@
 #include <boost/mpi.hpp>
 #include "iostream"
 
-#include "micro_iterations_http_sender.h"
+// #include "micro_iterations_http_sender.h"
 
 namespace mpi = boost::mpi;
 
@@ -110,8 +110,8 @@ public:
 private:
     void enqueue(std::function<void()> task);
     void workerLoop();
-    void enqueueHttp(std::string path, std::string body);
-    void httpWorkerLoop();
+    // void enqueueHttp(std::string path, std::string body);
+    // void httpWorkerLoop();
 
     std::filesystem::path output_root_ ;
     mpi::communicator* _world;
@@ -127,12 +127,12 @@ private:
     std::queue<std::function<void()>> task_queue_;
     bool stop_ = false;
 
-    // async http sending (POST /micro_iter, /master_times and /added_constraints on localhost:3123), own thread so a
+    // async http (disabled for now) sending (POST /micro_iter, /master_times and /added_constraints on localhost:3123), own thread so a
     // slow or absent server never delays file logging. Queue items are {path, body}.
-    MicroIterationsHttpSender http_sender_{"127.0.0.1", 3123};
-    std::thread http_thread_;
-    std::mutex http_mutex_;
-    std::condition_variable http_cv_;
-    std::queue<std::pair<std::string, std::string>> http_queue_;
-    bool http_stop_ = false;
+    // MicroIterationsHttpSender http_sender_{"127.0.0.1", 3123};
+    // std::thread http_thread_;
+    // std::mutex http_mutex_;
+    // std::condition_variable http_cv_;
+    // std::queue<std::pair<std::string, std::string>> http_queue_;
+    // bool http_stop_ = false;
 };

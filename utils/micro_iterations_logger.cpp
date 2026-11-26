@@ -64,15 +64,15 @@ MicroIterationsLog::~MicroIterationsLog()
         worker_thread_.join();
     }
 
-    // HTTP: stop the sender thread; it drains the remaining queued requests before exiting
-    {
-        std::lock_guard<std::mutex> lock(http_mutex_);
-        http_stop_ = true;
-    }
-    http_cv_.notify_one();
-    if (http_thread_.joinable()) {
-        http_thread_.join();
-    }
+    // HTTP (disabled for now): stop the sender thread; it drains the remaining queued requests before exiting
+    // {
+    //     std::lock_guard<std::mutex> lock(http_mutex_);
+    //     http_stop_ = true;
+    // }
+    // http_cv_.notify_one();
+    // if (http_thread_.joinable()) {
+    //     http_thread_.join();
+    // }
 }
 
 void MicroIterationsLog::enqueue(std::function<void()> task)
@@ -103,39 +103,39 @@ void MicroIterationsLog::workerLoop()
     }
 }
 
-// HTTP: push a {path, json body} request on http_queue_ (non-blocking for the solver thread)
-void MicroIterationsLog::enqueueHttp(std::string path, std::string body)
-{
-    {
-        std::lock_guard<std::mutex> lock(http_mutex_);
-        http_queue_.emplace(std::move(path), std::move(body));
-    }
-    http_cv_.notify_one();
-}
+// HTTP (disabled for now): push a {path, json body} request on http_queue_ (non-blocking for the solver thread)
+// void MicroIterationsLog::enqueueHttp(std::string path, std::string body)
+// {
+//     {
+//         std::lock_guard<std::mutex> lock(http_mutex_);
+//         http_queue_.emplace(std::move(path), std::move(body));
+//     }
+//     http_cv_.notify_one();
+// }
 
-// HTTP: sender thread body. Pops requests one by one and sends them via MicroIterationsHttpSender
-void MicroIterationsLog::httpWorkerLoop()
-{
-    while (true) {
-        std::pair<std::string, std::string> request;
-        {
-            std::unique_lock<std::mutex> lock(http_mutex_);
-            http_cv_.wait(lock, [this] { return http_stop_ || !http_queue_.empty(); });
+// HTTP (disabled for now): sender thread body. Pops requests one by one and sends them via MicroIterationsHttpSender
+// void MicroIterationsLog::httpWorkerLoop()
+// {
+//     while (true) {
+//         std::pair<std::string, std::string> request;
+//         {
+//             std::unique_lock<std::mutex> lock(http_mutex_);
+//             http_cv_.wait(lock, [this] { return http_stop_ || !http_queue_.empty(); });
 
-            if (http_stop_ && http_queue_.empty()) {
-                break;
-            }
+//             if (http_stop_ && http_queue_.empty()) {
+//                 break;
+//             }
 
-            request = std::move(http_queue_.front());
-            http_queue_.pop();
-        }
-        // HTTP: POST the JSON body (request.second) to the frontend server at the path
-        // request.first (e.g. "/master_times"). Send() opens a fresh connection per request and
-        // closes it afterwards. The returned bool is ignored on purpose: failures are reported on
-        // stderr by the sender; never block or abort the solver
-        http_sender_.Send(request.first, request.second);
-    }
-}
+//             request = std::move(http_queue_.front());
+//             http_queue_.pop();
+//         }
+//         // HTTP: POST the JSON body (request.second) to the frontend server at the path
+//         // request.first (e.g. "/master_times"). Send() opens a fresh connection per request and
+//         // closes it afterwards. The returned bool is ignored on purpose: failures are reported on
+//         // stderr by the sender; never block or abort the solver
+//         http_sender_.Send(request.first, request.second);
+//     }
+// }
 
 void MicroIterationsLog::AddMasterIterationLog(int num_iter,
                                                double master_resolution_time,
