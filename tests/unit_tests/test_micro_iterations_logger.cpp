@@ -104,9 +104,9 @@ TEST_F(MicroIterationsLogTest, AddMasterIterationLog)
 
     EXPECT_NE(content.find("master iteration 1 elapsed time : 42.5 ms"), std::string::npos);
     EXPECT_NE(content.find("master iteration 2 elapsed time : 13.0 ms"), std::string::npos);
-    EXPECT_NE(content.find("master iteration 1 elapsed time : 42.5 ms ; master resolution time : 120.5 ms"),
+    EXPECT_NE(content.find("master iteration 1 elapsed time : 42.5 ms ; master resolution time : 120.5 s"),
               std::string::npos);
-    EXPECT_NE(content.find("master iteration 2 elapsed time : 13.0 ms ; master resolution time : 80 ms"),
+    EXPECT_NE(content.find("master iteration 2 elapsed time : 13.0 ms ; master resolution time : 80 s"),
               std::string::npos);
 }
 
@@ -125,8 +125,8 @@ TEST_F(MicroIterationsLogTest, AddMicroIterationLog)
     std::string content((std::istreambuf_iterator<char>(in)),
                          std::istreambuf_iterator<char>());
 
-    EXPECT_NE(content.find("area1.mps ; 1 ; 0 ; 10.5 ; 42 ms"), std::string::npos);
-    EXPECT_NE(content.find("area2.mps ; 1 ; 1 ; 20.3 ; 15 ms"), std::string::npos);
+    EXPECT_NE(content.find("area1.mps ; 1 ; 0 ; 2 ; 10.5 us ; 42 ms"), std::string::npos);
+    EXPECT_NE(content.find("area2.mps ; 1 ; 1 ; 0 ; 20.3 us ; 15 ms"), std::string::npos);
 }
 
 TEST_F(MicroIterationsLogTest, AddMicroIterCount)
