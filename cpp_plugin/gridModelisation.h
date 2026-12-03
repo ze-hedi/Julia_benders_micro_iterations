@@ -3,6 +3,7 @@
 #include <nlohmann/json.hpp>
 #include <limits>
 #include <fstream>
+#include <stdexcept>
 #include <map>
 #include <string>
 #include <vector>
@@ -44,6 +45,7 @@ struct NamedMatrix {
 std::map<std::pair<std::string,std::string>, double> load_pair_keyed_dict(const std::string& path)
 {
     std::ifstream f(path) ;
+    if (!f.is_open()) throw std::runtime_error("[Plugin] Cannot open file: " + path) ;
     json j = json::parse(f) ;
 
     std::map<std::pair<std::string,std::string>, double> dict ;
@@ -64,6 +66,7 @@ std::map<std::pair<std::string,std::string>, double> load_pair_keyed_dict(const 
 std::map<std::string, std::vector<std::string>> load_dict_of_vectors(const std::string& path)
 {
     std::ifstream f(path) ;
+    if (!f.is_open()) throw std::runtime_error("[Plugin] Cannot open file: " + path) ;
     json j = json::parse(f) ;
 
     std::map<std::string, std::vector<std::string>> dict ;
@@ -78,6 +81,7 @@ template<typename key=std::string, typename value=std::string>
 std::map<key,value> load_dict(const std::string& path)
 {
     std::ifstream f(path) ;
+    if (!f.is_open()) throw std::runtime_error("[Plugin] Cannot open file: " + path) ;
     json j = json::parse(f) ;
 
     std::map<key,value> dict ;
@@ -90,8 +94,9 @@ std::map<key,value> load_dict(const std::string& path)
 
 template <typename Key>
 std::map<Key, int> load_names(const std::string& path) {
-    std::ifstream f(path);
-    json j = json::parse(f);
+    std::ifstream f(path) ;
+    if (!f.is_open()) throw std::runtime_error("[Plugin] Cannot open file: " + path) ;
+    json j = json::parse(f) ;
 
     std::map<Key, int> m;
     for (auto& [k, v] : j.items()) {
