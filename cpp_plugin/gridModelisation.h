@@ -455,15 +455,18 @@ class Plugin
         get_invested_branches(z_dict,invested_branches,non_invested_branches) ;
         std::unordered_set<std::string> non_invested_branches_set(non_invested_branches.begin(), non_invested_branches.end()) ;  
 
-        for (const auto& [inc_id, branches] : dict_incident_outage_AC_branches_) 
+        // Rebuilt from scratch each master iteration: a branch invested at a previous
+        // iteration may no longer be invested, and is then absent from PTDF_new.
+        dict_incident_outage_AC_branches_iter_.clear() ;
+        for (const auto& [inc_id, branches] : dict_incident_outage_AC_branches_)
         {
-            std::vector<std::string> kept; 
-            kept.reserve(branches.size()); 
-            for (const auto& br : branches) 
+            std::vector<std::string> kept;
+            kept.reserve(branches.size());
+            for (const auto& br : branches)
             {
-                if (!non_invested_branches_set.count(br)) kept.push_back(br) ; 
-                if (!kept.empty())  dict_incident_outage_AC_branches_iter_.emplace(inc_id,std::move(kept)) ; 
+                if (!non_invested_branches_set.count(br)) kept.push_back(br) ;
             }
+            if (!kept.empty())  dict_incident_outage_AC_branches_iter_.emplace(inc_id,std::move(kept)) ;
         }
 
         // Get unique monitored branches from max_flows_N and max_flows_N_K (first element of pair keys)
