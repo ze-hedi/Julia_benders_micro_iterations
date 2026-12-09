@@ -531,6 +531,7 @@ class Plugin
         mpi::broadcast(*world_,dict_incident_factors_,0) ; 
         mpi::broadcast(*world_,HVDC_new_dict_,0) ; 
         mpi::broadcast(*world_,all_monitored_branches_,0) ;
+        mpi::broadcast(*world_,dict_incident_outage_AC_branches_iter_,0) ;
     }
 
 
