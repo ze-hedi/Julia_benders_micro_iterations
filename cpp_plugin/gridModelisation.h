@@ -466,7 +466,15 @@ class Plugin
             {
                 if (!non_invested_branches_set.count(br)) kept.push_back(br) ;
             }
-            if (!kept.empty())  dict_incident_outage_AC_branches_iter_.emplace(inc_id,std::move(kept)) ;
+            // Keep the incident if it still has an AC or an HVDC outage
+            auto it_hvdc = dict_incident_HVDC_branches_.find(inc_id) ;
+            bool has_hvdc = it_hvdc != dict_incident_HVDC_branches_.end() && !it_hvdc->second.empty() ;
+            if (!kept.empty() || has_hvdc)  dict_incident_outage_AC_branches_iter_.emplace(inc_id,std::move(kept)) ;
+        }
+        // HVDC-only incidents (absent from the AC dict) are kept with an empty AC outage list
+        for (const auto& [inc_id, hvdcs] : dict_incident_HVDC_branches_)
+        {
+            if (!hvdcs.empty())  dict_incident_outage_AC_branches_iter_.try_emplace(inc_id) ;
         }
 
         // Get unique monitored branches from max_flows_N and max_flows_N_K (first element of pair keys)
@@ -574,7 +582,9 @@ class Plugin
         // Compute N-K overflows: iterate over each incident
         for (const auto& [incident, outage_AC_branches] : dict_incident_outage_AC_branches) {
 
-            const auto& outage_hvdcs = dict_incident_HVDC_branches.at(incident) ;
+            static const std::vector<std::string> no_hvdc ;
+            auto it_hvdc = dict_incident_HVDC_branches.find(incident) ;
+            const auto& outage_hvdcs = it_hvdc != dict_incident_HVDC_branches.end() ? it_hvdc->second : no_hvdc ;
 
             // Compute N-K overflows for monitored lines + candidates invested in
             for (const auto& monitored : all_monitored_branches) {
